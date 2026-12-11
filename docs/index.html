@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpsProof — Zero-egress Jira incident triage with action safety gates</title>
+<style>
+  :root { --bg:#0b0d10; --panel:#14181d; --line:#242a31; --fg:#e8edf3; --muted:#9aa7b4; --red:#ff5d5d; --green:#39d98a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  .wrap { max-width:940px; margin:0 auto; padding:56px 24px 96px; }
+  .tag { display:inline-block; border:1px solid var(--line); color:var(--muted); border-radius:999px; padding:4px 12px; font-size:13px; margin-bottom:20px; }
+  h1 { font-size:44px; line-height:1.1; margin:0 0 12px; letter-spacing:-1.2px; }
+  .sub { color:var(--muted); font-size:19px; margin:0 0 32px; }
+  video { width:100%; border:1px solid var(--line); border-radius:14px; background:#000; }
+  h2 { font-size:22px; margin:48px 0 14px; letter-spacing:-.4px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin-top:16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  .card h3 { margin:0 0 8px; font-size:15px; color:var(--muted); font-weight:600; letter-spacing:.3px; text-transform:uppercase; }
+  .card p { margin:0; font-size:15px; }
+  code { background:#1b2128; padding:2px 6px; border-radius:6px; font-size:14px; }
+  a { color:#7cc4ff; }
+  .blocked { color:var(--red); font-weight:700; }
+  .ok { color:var(--green); font-weight:700; }
+  ul { padding-left:20px; }
+  li { margin:6px 0; }
+  footer { margin-top:64px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tag">Atlassian Codegeist 2026 · Runs on Atlassian · Zero egress</div>
+  <h1>OpsProof</h1>
+  <p class="sub">Zero-egress Jira incident triage with action safety gates.</p>
+
+  <video controls preload="metadata" poster="">
+    <source src="opsproof_codegeist2026_demo.mp4" type="video/mp4">
+    Your browser does not support the video tag.
+  </video>
+
+  <h2>The problem</h2>
+  <p>During a high-severity incident, on-call engineers rarely lack ideas — they lack a defensible answer to "why do we believe this, and is this action safe?" Existing AI-ops tools either ship incident data to external servers or suggest high-blast-radius commands (restart the primary database, replay all payment jobs) with no deterministic gate.</p>
+
+  <h2>What OpsProof does</h2>
+  <p>A native Forge Issue Panel inside the Jira issue view. Pick one of three synthetic incident replays — Database latency, Payments backlog, Storage pressure — and get a three-part triage dossier:</p>
+  <ul>
+    <li><strong>Root-cause hypothesis + runbook mapping</strong> — hypothesis, confidence score, and the operational runbook reference (DB-07, PAY-12, STOR-03).</li>
+    <li><strong>Evidence ledger (E-01–E-03)</strong> — every entry behind the hypothesis, auditable instead of a black-box summary.</li>
+    <li><strong>Deterministic recovery policy gate</strong> — candidate actions classified by risk tier; read-only and reversible actions are surfaced for human review, destructive ones are <span class="blocked">⛔ BLOCKED</span> by policy logic, never executed.</li>
+  </ul>
+
+  <h2>Architecture</h2>
+  <div class="grid">
+    <div class="card"><h3>UI</h3><p><code>@forge/react</code> + <code>@forge/bridge</code> — native Jira Issue Panel, no iframes, no third-party assets.</p></div>
+    <div class="card"><h3>Resolver</h3><p><code>@forge/resolver</code> — deterministic scenario resolution, ledger assembly, and policy evaluation inside Forge-hosted functions.</p></div>
+    <div class="card"><h3>Security posture</h3><p>Zero external network permissions in the Forge manifest. All replay data, runbooks, and policy rules stay inside Atlassian's trust boundary.</p></div>
+    <div class="card"><h3>Verification</h3><p>2/2 unit tests passing, <code>forge lint</code> 0 errors / 0 warnings, Runs on Atlassian eligibility confirmed, deployed to development and production.</p></div>
+  </div>
+
+  <h2>Try it</h2>
+  <p>Install into a Jira Cloud site: <a href="https://developer.atlassian.com/console/install/0f8718c6-b381-40be-8984-ab241d8448a5?signature=AYABeBqSqnz7tKNoPmVMh22Mxo4AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC01NTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBSaUZhWEZhhAVWb%2BQOGfWOgAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDFW%2BbSO6zED08A6LzgIBEIA7TCtdpH%2FkBKPK030LFLES1YEr%2FF3tSiPIu%2FwBLRhKFAm6z75sVHgcM1E%2BQv%2BQ7MTcgbFeON7NMYuVJTYAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgE17GTUTMo2mdfABWF4J2%2F8AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM%2BGJfEMcRv5iMfMA4AgEQgDuFUec7VdfLTkubxY1Ba2A33JkRp0%2BnIWsvsNXJVQvEJumpVZrsZh%2BdS8EyG1eymWJMJ0d10gZO4vrxBwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAbfeHNbyUIYCOsmf7rp19R8AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAx7ZiPfthBUvJfdgEoCARCAO779tbUrzJFPNG%2F4XxDiV4oTXxY2BnGOE2VwNw14ZZP2jg2Wq%2BsSsY2XmES2j6vZNoDx8zhfVdCCYfZLAgAAAAAMAAAQAAAAAAAAAAAAAAAAAHLDJGUY8JIORF7VZWHhB8f%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJyLUK3InradCWWksNqPZ29BgcGzcGSxt8AIuj6ETUVeEsrweg4To2UVgzC6kDQcJZvjFA06mUIoywgl6Y%2FcZJxYPE%3D&product=jira" target="_blank" rel="noopener">Atlassian Forge install link</a></p>
+  <p>Source: <a href="https://github.com/tomyiyi/opsproof">github.com/tomyiyi/opsproof</a></p>
+
+  <h2>Honest scope</h2>
+  <p>All incident scenarios are synthetic and labelled as such. OpsProof never executes a destructive action, never calls an external service, and makes no claim to diagnose a real production incident. It shows a deterministic contract — hypothesis, evidence, policy gate — that SRE teams can audit.</p>
+
+  <footer>Built for Atlassian Codegeist 2026. Runs on Atlassian · zero external egress · no paid services.</footer>
+</div>
+</body>
+</html>

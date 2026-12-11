@@ -1,0 +1,23 @@
+modules:
+  jira:issuePanel:
+    - key: opsproof-issue-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: OpsProof Incident Response
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      description: Evidence-linked incident triage, runbooks, and policy gates.
+  function:
+    - key: resolver
+      handler: backend/index.handler
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/0f8718c6-b381-40be-8984-ab241d8448a5
+permissions:
+  scopes:
+    - read:jira-work
